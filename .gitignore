@@ -1,0 +1,6 @@
+node_modules/
+.cache/
+.secrets/
+artifacts/
+deployments.json
+*.log
