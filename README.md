@@ -24,9 +24,9 @@ piece of advice it gives.
 | `quote <TICKER>` — real NAV / multiplier / ISIN / mainnet contract | ✅ live |
 | `ask "<question>"` — rule-based NL router over live data | ✅ live |
 | Contracts: `DemoToken`, `DemoStockFactory`, `PortfolioVault`, `AgentLog` | ✅ written + compiled (solc 0.8.26) |
-| Deploy script (seeds factory multipliers + NAV registry from the live API, claims a demo portfolio as smoke test) | ✅ ready, one command |
-| On-chain deployment to Base Sepolia | ⏳ blocked on testnet gas — see below |
-| `portfolio` reader (wallet + vault balances × on-chain multiplier × live NAV) | ✅ code complete, activates with deployment |
+| Deploy script (seeds factory multipliers + NAV registry from the live API, claims a demo portfolio as smoke test) | ✅ run — see deployment record below |
+| On-chain deployment to Base Sepolia | ✅ deployed 2026-12-09 |
+| `portfolio` reader (wallet + vault balances × on-chain multiplier × live NAV) | ✅ live — reads the claimed on-chain portfolio, valued at live NAVs |
 | Rebalance propose → confirm → execute + AgentLog attestation | Day 2 |
 | Web frontend (single-page chat) | Day 2–3 |
 
@@ -78,21 +78,38 @@ Base Sepolia contracts
 
 | Contract | Address | Basescan |
 |---|---|---|
-| DemoStockFactory | ⏳ pending deployment | — |
-| PortfolioVault | ⏳ pending deployment | — |
-| AgentLog | ⏳ pending deployment | — |
-| mAAPL / mTSLA / mNVDA / mUSDC | ⏳ pending deployment | — |
+| DemoStockFactory | `0xd683aef8a1e480dd4d693dd5455b1e056a9a6d5c` | [link](https://sepolia.basescan.org/address/0xd683aef8a1e480dd4d693dd5455b1e056a9a6d5c) |
+| PortfolioVault | `0x574ca60b166e93288ac52a74bdfd77ec958a892e` | [link](https://sepolia.basescan.org/address/0x574ca60b166e93288ac52a74bdfd77ec958a892e) |
+| AgentLog | `0xc47b5e92bb434517ee457445633a993d4d978c8f` | [link](https://sepolia.basescan.org/address/0xc47b5e92bb434517ee457445633a993d4d978c8f) |
+| mAAPL | `0xEf77e6998a85231121B41886af8D803089b085AB` | [link](https://sepolia.basescan.org/address/0xEf77e6998a85231121B41886af8D803089b085AB) |
+| mTSLA | `0x16DcCa8ee43763D66F514b531FF1d377A0C8DC3b` | [link](https://sepolia.basescan.org/address/0x16DcCa8ee43763D66F514b531FF1d377A0C8DC3b) |
+| mNVDA | `0x152C77997F1dd04805Ab552cef03Fa496e78A675` | [link](https://sepolia.basescan.org/address/0x152C77997F1dd04805Ab552cef03Fa496e78A675) |
+| mUSDC | `0xbC0bc9183f6F276C646145e81505C986d8BD8325` | [link](https://sepolia.basescan.org/address/0xbC0bc9183f6F276C646145e81505C986d8BD8325) |
 
 Deployer: `0x0282668a5219d731e70E4FBc52C116C710675180`
 
-**Deployment blocker (2026-12-09):** the deployer holds 0 Base Sepolia ETH
-and every official faucet is gated from this build environment —
-Alchemy (captcha + mainnet-balance eligibility), QuickNode (wallet-connect
-flow does not complete headlessly; dashboard requires login), Chainlink
-(native drip requires ≥ 1 LINK on Ethereum mainnet; balance is 0), CDP
-(requires a Coinbase account). The moment the deployer is funded,
-`npm run deploy` completes the deployment, seeds NAVs from the live API,
-claims the smoke-test portfolio and writes `deployments.json` + this table.
+**Deployment record (2026-12-09):** every official faucet was gated from
+this build environment (Alchemy captcha/eligibility, QuickNode headless
+wallet-connect, Chainlink's ≥1 mainnet LINK requirement, CDP account), so
+the deployer was funded by bridging its own Ethereum Sepolia ETH through
+the canonical Base bridge instead:
+
+- L1 → L2 bridge: `depositETH` on the L1StandardBridge
+  `0xfd0Bf71F60660E2f608ed56e1659C450eB113120` (address per
+  [Base docs](https://docs.base.org/chain/base-contracts)), 0.04 ETH,
+  tx [`0x36070efaad32c64871bd443a841be9dd1feaf60181109533ade1493552074b1e`](https://sepolia.etherscan.io/tx/0x36070efaad32c64871bd443a841be9dd1feaf60181109533ade1493552074b1e);
+  0.04 ETH credited on Base Sepolia minutes later.
+- Contract deployments (Base Sepolia):
+  DemoStockFactory [`0x609d82c1…`](https://sepolia.basescan.org/tx/0x609d82c1ccc9eb2ae354d24499934783328e1f129d96d5fef392a9e9b15e7cfb) ·
+  PortfolioVault [`0x221f972b…`](https://sepolia.basescan.org/tx/0x221f972b2e384c774fbe6eaf70fc69e852e647a0ab476738dd692a84df2a10cc) ·
+  AgentLog [`0x1d037aaa…`](https://sepolia.basescan.org/tx/0x1d037aaabb70591bf25e94a6f08fd579cdc54d6ddb109b09e3f30fe57d1d01d9)
+- NAV seeding (live API values at deploy time):
+  mAAPL $352.89 · mTSLA $361.82 · mNVDA $130.09
+  (txs `0x6d0efa5f…`, `0x05c8fd6d…`, `0xf679bbef…`).
+- Smoke test: `claimDemoPortfolio` succeeded
+  ([tx](https://sepolia.basescan.org/tx/0x7fdf62da5427a9441a158ac3732e220b5579d9f485458164f7325a04684e2c7a))
+  and `npm run agent -- portfolio` read the claimed portfolio back from
+  chain, valued at live NAVs (total demo value $8,581.24 at deploy time).
 
 ## Run it
 
