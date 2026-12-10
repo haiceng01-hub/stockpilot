@@ -27,8 +27,8 @@ piece of advice it gives.
 | Deploy script (seeds factory multipliers + NAV registry from the live API, claims a demo portfolio as smoke test) | ✅ run — see deployment record below |
 | On-chain deployment to Base Sepolia | ✅ deployed 2026-12-09 |
 | `portfolio` reader (wallet + vault balances × on-chain multiplier × live NAV) | ✅ live — reads the claimed on-chain portfolio, valued at live NAVs |
-| Rebalance propose → confirm → execute + AgentLog attestation | Day 2 |
-| Web frontend (single-page chat) | Day 2–3 |
+| Rebalance propose → confirm → execute + AgentLog attestation | ✅ code done 2026-12-10 (`src/rebalance.ts`: `rebalance "AAPL:50 TSLA:30 NVDA:20"` proposes, `rebalance-confirm` deposits → swaps at on-chain NAV → logs advice hash → withdraws) — **on-chain run still pending**: the prep environment blocks RPC POSTs, so run propose → confirm → verify weights from the normal workspace and record the tx hashes here |
+| Web frontend (single-page chat) | Day 2–3 — still to build |
 
 ### Live-data proof (captured 2026-12-09, real API responses)
 

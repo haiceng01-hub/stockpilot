@@ -9,6 +9,7 @@
 import { isAddress, type Address } from "viem";
 import { fetchAllTokens, findToken } from "./api.js";
 import { getPortfolio } from "./chain.js";
+import { cmdRebalanceConfirm, cmdRebalancePropose } from "./rebalance.js";
 
 const DISCLAIMER = "Not investment advice. Demo tokens on Base Sepolia have no real-world value.";
 
@@ -97,8 +98,10 @@ try {
   if (cmd === "quote") await cmdQuote(rest[0] || "");
   else if (cmd === "portfolio") await cmdPortfolio(rest[0]);
   else if (cmd === "ask") await cmdAsk(rest.join(" "));
+  else if (cmd === "rebalance") await cmdRebalancePropose(rest.join(" "));
+  else if (cmd === "rebalance-confirm") await cmdRebalanceConfirm();
   else {
-    console.log("StockPilot agent — commands: quote <TICKER> | portfolio [address] | ask \"<question>\"");
+    console.log("StockPilot agent — commands: quote <TICKER> | portfolio [address] | ask \"<question>\" | rebalance \"AAPL:50 TSLA:30 NVDA:20\" | rebalance-confirm");
   }
 } catch (e: any) {
   console.error("ERROR:", e?.message || e);

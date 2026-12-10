@@ -1,14 +1,16 @@
 {
   "name": "stockpilot",
   "version": "0.1.0",
-  "description": "StockPilot — an AI portfolio copilot for tokenized stocks on Base (demo, Base Sepolia).",
+  "description": "StockPilot \u2014 an AI portfolio copilot for tokenized stocks on Base (demo, Base Sepolia).",
   "main": "index.js",
   "scripts": {
     "compile": "node scripts/compile.mjs",
     "deploy": "tsx scripts/deploy.ts",
     "agent": "tsx src/agent.ts",
     "quote": "tsx src/agent.ts quote",
-    "portfolio": "tsx src/agent.ts portfolio"
+    "portfolio": "tsx src/agent.ts portfolio",
+    "rebalance": "tsx src/agent.ts rebalance",
+    "rebalance-confirm": "tsx src/agent.ts rebalance-confirm"
   },
   "keywords": [],
   "author": "",
