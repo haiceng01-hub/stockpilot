@@ -72,6 +72,20 @@ for (const m of ["mAAPL", "mTSLA", "mNVDA", "mUSDC"] as const) {
 const vault = await deploy("PortfolioVault", [factory]);
 const agentLog = await deploy("AgentLog");
 
+// Settlement float: the vault's ledger swaps need physical inventory behind
+// them, otherwise withdrawing a swapped-in token reverts (bug found 2026-12-10).
+{
+  const hash = await walletClient.writeContract({
+    address: factory,
+    abi: factoryArtifact.abi,
+    functionName: "fundVault",
+    args: [vault],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+  txHashes["fundVault"] = hash;
+  console.log(`fundVault ${vault} (tx ${hash})`);
+}
+
 // Seed NAV registry from live API values.
 for (const [ticker, mock] of [["AAPL", "mAAPL"], ["TSLA", "mTSLA"], ["NVDA", "mNVDA"]] as const) {
   const hash = await walletClient.writeContract({

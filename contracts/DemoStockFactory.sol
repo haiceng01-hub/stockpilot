@@ -22,12 +22,22 @@ contract DemoStockFactory {
 
     event NavUpdated(address indexed token, uint256 navPriceE8);
     event PortfolioClaimed(address indexed user);
+    event VaultFunded(address indexed vault, uint256 stockFloat, uint256 usdcFloat);
 
     // Demo claim bundle (18 decimals).
     uint256 public constant CLAIM_AAPL = 10 ether;
     uint256 public constant CLAIM_TSLA = 4 ether;
     uint256 public constant CLAIM_NVDA = 20 ether;
     uint256 public constant CLAIM_USDC = 1000 ether;
+
+    /// @notice Settlement float per stock token held by a vault (18 decimals).
+    ///         The vault's swaps are ledger entries; the float is the physical
+    ///         inventory that backs them so swapped-in balances can actually be
+    ///         withdrawn. Sized ~1,500x above the largest net buy one demo
+    ///         portfolio (~$8.5k sleeve) can make in a single rebalance, so a
+    ///         full deposit -> swap -> withdraw loop can never be insolvent.
+    uint256 public constant VAULT_FLOAT_STOCK = 100_000 ether;
+    uint256 public constant VAULT_FLOAT_USDC = 1_000_000 ether;
 
     constructor(uint256 multAAPL, uint256 multTSLA, uint256 multNVDA) {
         owner = msg.sender;
@@ -50,6 +60,21 @@ contract DemoStockFactory {
 
     function isStock(address token) public view returns (bool) {
         return token == address(mAAPL) || token == address(mTSLA) || token == address(mNVDA);
+    }
+
+    /// @notice Fund a vault with settlement float from factory inventory.
+    ///         Owner-only; called once per vault at deploy time. Without this,
+    ///         `PortfolioVault.executeSwap` credits ledger balances the vault
+    ///         does not physically hold, and `withdraw` of a swapped-in token
+    ///         reverts ("balance") — the withdraw breakage found on 2026-12-10.
+    function fundVault(address vault) external {
+        require(msg.sender == owner, "not owner");
+        require(vault != address(0), "zero addr");
+        mAAPL.transfer(vault, VAULT_FLOAT_STOCK);
+        mTSLA.transfer(vault, VAULT_FLOAT_STOCK);
+        mNVDA.transfer(vault, VAULT_FLOAT_STOCK);
+        mUSDC.transfer(vault, VAULT_FLOAT_USDC);
+        emit VaultFunded(vault, VAULT_FLOAT_STOCK, VAULT_FLOAT_USDC);
     }
 
     /// @notice Claim one demo portfolio (once per address). This is the judges' 1-minute

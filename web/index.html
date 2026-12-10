@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockPilot — AI portfolio copilot for tokenized stocks on Base</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0b1220; color: #e6edf3; }
+  header { padding: 20px 24px 12px; border-bottom: 1px solid #1f2a3d; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  h1 span { color: #58a6ff; }
+  .sub { color: #8b98a9; font-size: 14px; max-width: 900px; line-height: 1.5; }
+  .badges { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { font-size: 12px; background: #12233d; border: 1px solid #274a75; border-radius: 999px; padding: 4px 10px; color: #9ecbff; }
+  .badge a { color: #9ecbff; text-decoration: none; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 24px 24px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: #111a2b; border: 1px solid #1f2a3d; border-radius: 12px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; }
+  .card h3 { margin: 14px 0 6px; font-size: 13px; color: #8b98a9; text-transform: uppercase; letter-spacing: .04em; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: right; padding: 6px 4px; border-bottom: 1px solid #1f2a3d; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #8b98a9; font-weight: 600; }
+  .total { font-size: 15px; margin-top: 10px; }
+  .total b { font-size: 20px; }
+  .addr-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  input[type=text], input[type=number] { flex: 1; background: #0b1220; border: 1px solid #274a75; color: #e6edf3; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  button { background: #1f6feb; border: none; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.secondary { background: #21262d; border: 1px solid #30363d; }
+  button.danger { background: #8b2f2f; }
+  #chat { height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .msg { max-width: 92%; padding: 9px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: #1f6feb; color: #fff; }
+  .msg.agent { align-self: flex-start; background: #1c2942; }
+  .msg.sys { align-self: center; background: transparent; color: #8b98a9; font-size: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font-size: 12px; background: #12233d; border: 1px solid #274a75; color: #9ecbff; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .chat-row { display: flex; gap: 8px; }
+  .targets { display: flex; gap: 8px; align-items: end; }
+  .targets label { flex: 1; font-size: 12px; color: #8b98a9; display: block; }
+  .targets input { width: 100%; margin-top: 4px; }
+  .legs { font-size: 13px; line-height: 1.7; }
+  .hash { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; color: #9ecbff; }
+  pre.log { background: #0b1220; border: 1px solid #1f2a3d; border-radius: 8px; padding: 10px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto; }
+  pre.log a { color: #58a6ff; }
+  .txlink { display: inline-block; max-width: 300px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .note { font-size: 12px; color: #8b98a9; line-height: 1.5; }
+  .err { color: #ff9b9b; font-size: 13px; }
+  footer { padding: 0 24px 20px; color: #8b98a9; font-size: 12px; max-width: 1280px; margin: 0 auto; line-height: 1.6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>StockPilot <span>— AI portfolio copilot for tokenized stocks</span></h1>
+  <div class="sub">Ask about your tokenized-stock portfolio in plain language. StockPilot values it with
+  <b>live NAV data from the official Coinbase Tokenized Stocks API</b>, proposes rebalances, and — only
+  after you confirm — executes them as a <b>testnet simulation on Base Sepolia</b> and attests every
+  piece of advice on-chain.</div>
+  <div class="badges" id="badges"></div>
+</header>
+<main>
+  <section class="card">
+    <h2>Portfolio</h2>
+    <div class="addr-row">
+      <input type="text" id="addr" value="0x0282668a5219d731e70E4FBc52C116C710675180" spellcheck="false">
+      <button id="refreshBtn">Refresh</button>
+    </div>
+    <div id="portfolio"><p class="note">Loading live portfolio…</p></div>
+    <p class="note">Balances read from Base Sepolia contracts · NAV from the live Coinbase Tokenized
+    Stocks API · <a id="claimLink" href="#" target="_blank" rel="noopener">claim a demo portfolio</a>
+    (one bundle per address, via the factory contract).</p>
+
+    <h3>On-chain attestations (AgentLog)</h3>
+    <div id="attestations"><p class="note">Loading attestations…</p></div>
+    <p class="note">Every proposal is written to the AgentLog contract with the hash of the full
+    advice payload — anyone can verify on Basescan what the agent advised and when.</p>
+  </section>
+
+  <section class="card">
+    <h2>Ask StockPilot</h2>
+    <div id="chat">
+      <div class="msg agent">Hi — ask me about your demo portfolio, e.g. “what is my portfolio worth?” or “what is the price of AAPL?”</div>
+    </div>
+    <div class="chips">
+      <span class="chip" data-q="what is my portfolio worth?">what is my portfolio worth?</span>
+      <span class="chip" data-q="how much NVDA do I hold?">how much NVDA do I hold?</span>
+      <span class="chip" data-q="what is the price of AAPL?">price of AAPL?</span>
+    </div>
+    <div class="chat-row">
+      <input type="text" id="q" placeholder="Ask in plain language…" autocomplete="off">
+      <button id="askBtn">Ask</button>
+    </div>
+
+    <h3>Rebalance</h3>
+    <div class="targets">
+      <label>AAPL %<input type="number" id="tAAPL" value="50" min="0" max="100"></label>
+      <label>TSLA %<input type="number" id="tTSLA" value="30" min="0" max="100"></label>
+      <label>NVDA %<input type="number" id="tNVDA" value="20" min="0" max="100"></label>
+      <button id="proposeBtn">Propose</button>
+    </div>
+    <div id="proposal" style="margin-top:10px"></div>
+    <div id="execLog" style="margin-top:10px"></div>
+  </section>
+</main>
+<footer>
+  <b>Demo / not investment advice.</b> Tokens here are Base Sepolia testnet mocks (mAAPL, mTSLA, mNVDA,
+  mUSDC) with no rights in any real security and no real-world value. Nothing here is affiliated with or
+  endorsed by Coinbase, Base, Apple, Tesla or NVIDIA. StockPilot never offers real trading; execution is a
+  testnet simulation at NAV prices. Base Stocks Maxxing Builder Quest · Track: Agentic Stock Finance.
+</footer>
+<script>
+const BASESCAN = "https://sepolia.basescan.org";
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d=2) => n === null || n === undefined ? "n/a" : Number(n).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const txLink = (h) => `<a class="txlink" href="${BASESCAN}/tx/${h}" target="_blank" rel="noopener" title="${h}">${h}</a>`;
+
+async function loadContracts() {
+  const dep = await (await fetch("/api/contracts")).json();
+  const link = (label, addr) => `<span class="badge">${label}: <a href="${BASESCAN}/address/${addr}" target="_blank" rel="noopener">${addr.slice(0,6)}…${addr.slice(-4)}</a></span>`;
+  $("badges").innerHTML =
+    `<span class="badge">Base Sepolia · chain 84532</span>` +
+    link("Factory", dep.factory) + link("PortfolioVault", dep.vault) + link("AgentLog", dep.agentLog);
+  $("claimLink").href = `${BASESCAN}/address/${dep.factory}#writeContract`;
+}
+
+async function loadPortfolio() {
+  const addr = $("addr").value.trim();
+  $("portfolio").innerHTML = '<p class="note">Loading live portfolio…</p>';
+  try {
+    const p = await (await fetch("/api/portfolio?address=" + encodeURIComponent(addr))).json();
+    if (p.error) throw new Error(p.error);
+    let html = `<table><tr><th>Token</th><th>Balance</th><th>Shares</th><th>NAV</th><th>Value</th><th>Weight</th></tr>`;
+    for (const r of p.rows) {
+      html += `<tr><td>${r.symbol}<br><span style="color:#8b98a9;font-size:11px">${r.name}</span></td>` +
+        `<td>${fmt(r.tokenBalance)}</td><td>${fmt(r.shareEquivalents)}</td><td>$${fmt(r.nav)}</td>` +
+        `<td>$${fmt(r.valueUsd)}</td><td>${fmt(r.weightPct, 1)}%</td></tr>`;
+    }
+    html += `</table><div class="total">Total value: <b>$${fmt(p.totalValueUsd)}</b></div>` +
+      `<p class="note">Valuation uses live NAVs from the Coinbase Tokenized Stocks API (${p.apiTokens} tokens in registry).</p>`;
+    $("portfolio").innerHTML = html;
+  } catch (e) {
+    $("portfolio").innerHTML = `<p class="err">Failed to load portfolio: ${e.message}</p>`;
+  }
+}
+
+function addMsg(cls, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  $("chat").appendChild(d);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+async function ask(q) {
+  if (!q) return;
+  addMsg("user", q);
+  $("askBtn").disabled = true;
+  try {
+    const r = await (await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: q})})).json();
+    if (r.error) throw new Error(r.error);
+    addMsg("agent", r.output);
+  } catch (e) {
+    addMsg("agent", "Error: " + e.message);
+  } finally { $("askBtn").disabled = false; }
+}
+
+$("askBtn").onclick = () => { const q = $("q").value.trim(); $("q").value = ""; ask(q); };
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") $("askBtn").click(); });
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => ask(c.dataset.q));
+$("refreshBtn").onclick = loadPortfolio;
+
+$("proposeBtn").onclick = async () => {
+  const targets = `AAPL:${$("tAAPL").value} TSLA:${$("tTSLA").value} NVDA:${$("tNVDA").value}`;
+  $("proposal").innerHTML = '<p class="note">Building proposal from live data…</p>';
+  $("execLog").innerHTML = "";
+  try {
+    const r = await (await fetch("/api/rebalance-propose", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({targets})})).json();
+    if (r.error) throw new Error(r.error);
+    let html = `<div class="legs"><b>Proposal — ${r.summary}</b><br>`;
+    for (const s of ["mAAPL", "mTSLA", "mNVDA"]) {
+      html += `${s.replace("m","")}: now ${fmt(r.currentWeights[s],1)}% → target ${r.targets[s]}%<br>`;
+    }
+    if (r.legs.length === 0) html += `Already at target — nothing to execute.`;
+    else for (const l of r.legs) html += `${l.from} → ${l.to}: ${fmt(l.amountInTokens,4)} tokens ($${fmt(l.usdValue)})<br>`;
+    html += `Advice hash: <span class="hash">${r.adviceHash}</span></div>`;
+    if (r.legs.length > 0) html += `<button id="confirmBtn" style="margin-top:10px">Confirm &amp; execute on Base Sepolia</button>`;
+    $("proposal").innerHTML = html;
+    $("proposal").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const cb = $("confirmBtn");
+    if (cb) cb.onclick = confirmRebalance;
+  } catch (e) {
+    $("proposal").innerHTML = `<p class="err">Proposal failed: ${e.message}</p>`;
+  }
+};
+
+async function confirmRebalance() {
+  $("execLog").innerHTML = '<pre class="log">Executing on Base Sepolia… (deposits, swaps at on-chain NAV, AgentLog attestation, withdraws — this takes ~1–2 min)</pre>';
+  try {
+    const r = await (await fetch("/api/rebalance-confirm", {method: "POST"})).json();
+    let out = (r.output || r.error || "").replace(/0x[0-9a-fA-F]{64}/g, (h) => txLink(h));
+    $("execLog").innerHTML = `<pre class="log">${out}</pre>`;
+    $("execLog").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    await loadPortfolio();
+    await loadAttestations();
+  } catch (e) {
+    $("execLog").innerHTML = `<pre class="log">Execution failed: ${e.message}</pre>`;
+  }
+}
+
+async function loadAttestations() {
+  try {
+    const a = await (await fetch("/api/attestations")).json();
+    if (a.error) throw new Error(a.error);
+    let html = "";
+    for (const e of a.entries) {
+      const t = new Date(e.timestamp * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+      html += `<div style="font-size:13px;line-height:1.6;border-bottom:1px solid #1f2a3d;padding:6px 0">` +
+        `<b>#${e.entryId}</b> · ${t}<br>${e.summary}<br>` +
+        `<span class="hash" title="${e.adviceHash}">hash ${e.adviceHash.slice(0, 18)}…</span>` +
+        (e.txHash ? ` · <a href="${BASESCAN}/tx/${e.txHash}" target="_blank" rel="noopener">tx ${e.txHash.slice(0, 10)}…</a>` : "") +
+        `</div>`;
+    }
+    $("attestations").innerHTML = html || '<p class="note">No attestations yet.</p>';
+  } catch (e) {
+    $("attestations").innerHTML = `<p class="err">Failed to load attestations: ${e.message}</p>`;
+  }
+}
+
+loadContracts();
+loadPortfolio();
+loadAttestations();
+</script>
+</body>
+</html>

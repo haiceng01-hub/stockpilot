@@ -138,8 +138,15 @@ export async function buildProposal(targets: Record<StockSymbol, number>): Promi
 }
 
 export async function cmdRebalancePropose(arg: string) {
-  const targets = parseTargets(arg);
+  const json = arg.includes("--json");
+  const targets = parseTargets(arg.replace(/--json/g, "").trim());
   const proposal = await buildProposal(targets);
+  fs.mkdirSync(path.dirname(PROPOSAL_FILE), { recursive: true });
+  fs.writeFileSync(PROPOSAL_FILE, JSON.stringify(proposal, null, 2));
+  if (json) {
+    console.log(JSON.stringify(proposal, null, 2));
+    return;
+  }
   console.log("Rebalance proposal (no transaction sent):");
   console.log(`  Stock sleeve: $${fmt(proposal.totalStockValueUsd)} at live NAVs`);
   for (const s of STOCK_SYMBOLS) {
@@ -153,8 +160,6 @@ export async function cmdRebalancePropose(arg: string) {
     console.log(`  ${leg.from} -> ${leg.to}: ${fmt(leg.amountInTokens, 4)} tokens ($${fmt(leg.usdValue)})`);
   }
   console.log(`  Advice hash: ${proposal.adviceHash}`);
-  fs.mkdirSync(path.dirname(PROPOSAL_FILE), { recursive: true });
-  fs.writeFileSync(PROPOSAL_FILE, JSON.stringify(proposal, null, 2));
   console.log(`  Saved to .cache/proposal.json — run \`npm run agent -- rebalance-confirm\` to execute it on Base Sepolia.`);
   console.log("Not investment advice. Demo tokens on Base Sepolia have no real-world value.");
 }

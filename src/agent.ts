@@ -38,9 +38,14 @@ async function cmdQuote(ticker: string) {
 }
 
 async function cmdPortfolio(addrArg?: string) {
-  const address = (addrArg || process.env.DEMO_USER || "0x0282668a5219d731e70E4FBc52C116C710675180") as Address;
+  const json = rest.includes("--json");
+  const address = (addrArg && addrArg !== "--json" ? addrArg : process.env.DEMO_USER || "0x0282668a5219d731e70E4FBc52C116C710675180") as Address;
   if (!isAddress(address)) throw new Error(`Invalid address: ${address}`);
   const p = await getPortfolio(address);
+  if (json) {
+    console.log(JSON.stringify(p, null, 2));
+    return;
+  }
   console.log(`Demo portfolio for ${p.address} (Base Sepolia)`);
   console.log("─".repeat(96));
   console.log(
